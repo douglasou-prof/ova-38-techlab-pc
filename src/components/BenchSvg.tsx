@@ -44,6 +44,10 @@ export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, 
     const partId = installed[slotId]
     const target = isCompatibleTarget(selectedPart, slotId)
     const occupied = Boolean(partId)
+    // O cooler é um anel ao redor da CPU. Sem CPU, a CPU precisa ficar por cima
+    // para receber o clique; com a CPU instalada, o cooler assume o centro.
+    const isCooler = slotId === 'cooler'
+    const labelY = isCooler ? box.y + 14 : box.y + box.h / 2 + 3
     return (
       <g
         key={slotId}
@@ -67,7 +71,7 @@ export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, 
           className={target ? 'animate-pulseGlow' : undefined}
         />
         {!occupied && (
-          <text x={box.x + box.w / 2} y={box.y + box.h / 2 + 3} textAnchor="middle" fontSize={box.w < 40 ? 8 : 9} fontWeight={800} fill="rgba(148,163,184,0.75)" style={{ pointerEvents: 'none' }}>
+          <text x={box.x + box.w / 2} y={labelY} textAnchor="middle" fontSize={box.w < 40 ? 8 : 9} fontWeight={800} fill="rgba(148,163,184,0.75)" style={{ pointerEvents: 'none' }}>
             {box.label}
           </text>
         )}
@@ -160,7 +164,11 @@ export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, 
       <path d="M320 245 H540 V360" fill="none" stroke="rgba(45,212,191,0.12)" strokeWidth={2} />
 
       {/* Slots */}
-      {(['cpu', 'cooler', 'ram1', 'ram2', 'm2', 'pcie', 'psu', 'atx24', 'eps8', 'sata', 'sataCable', 'front'] as SlotId[]).map(renderSlot)}
+      {(
+        installed.cpu
+          ? ['cpu', 'cooler', 'ram1', 'ram2', 'm2', 'pcie', 'psu', 'atx24', 'eps8', 'sata', 'sataCable', 'front']
+          : ['cooler', 'cpu', 'ram1', 'ram2', 'm2', 'pcie', 'psu', 'atx24', 'eps8', 'sata', 'sataCable', 'front']
+      ).map((slotId) => renderSlot(slotId as SlotId))}
 
       {/* Peças instaladas */}
       {installed.cpu && (
