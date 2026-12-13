@@ -8,6 +8,7 @@ type BenchSvgProps = {
   onRemove: (slotId: SlotId) => void
   powered: boolean
   poweredGood: boolean
+  highlightSlot?: SlotId | null
 }
 
 const slotBoxes: Record<SlotId, { x: number; y: number; w: number; h: number; label: string; rx?: number }> = {
@@ -31,7 +32,7 @@ function isCompatibleTarget(selectedPart: PartId | null, slotId: SlotId): boolea
   return Boolean(part && part.slot === slotId)
 }
 
-export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, poweredGood }: BenchSvgProps) {
+export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, poweredGood, highlightSlot }: BenchSvgProps) {
   const keyHandler = (slotId: SlotId) => (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -44,6 +45,7 @@ export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, 
     const partId = installed[slotId]
     const target = isCompatibleTarget(selectedPart, slotId)
     const occupied = Boolean(partId)
+    const highlighted = highlightSlot === slotId
     // O cooler é um anel ao redor da CPU. Sem CPU, a CPU precisa ficar por cima
     // para receber o clique; com a CPU instalada, o cooler assume o centro.
     const isCooler = slotId === 'cooler'
@@ -65,10 +67,10 @@ export function BenchSvg({ installed, selectedPart, onPlace, onRemove, powered, 
           height={box.h}
           rx={box.rx ?? 6}
           fill={occupied ? 'rgba(15, 23, 42, 0.35)' : 'rgba(2, 6, 23, 0.35)'}
-          stroke={target ? '#22d3ee' : occupied ? 'rgba(52, 211, 153, 0.55)' : 'rgba(148, 163, 184, 0.35)'}
-          strokeWidth={target ? 2.4 : 1.2}
+          stroke={highlighted ? '#f59e0b' : target ? '#22d3ee' : occupied ? 'rgba(52, 211, 153, 0.55)' : 'rgba(148, 163, 184, 0.35)'}
+          strokeWidth={highlighted ? 3.4 : target ? 2.4 : 1.2}
           strokeDasharray={occupied ? undefined : '5 5'}
-          className={target ? 'animate-pulseGlow' : undefined}
+          className={highlighted || target ? 'animate-pulseGlow' : undefined}
         />
         {!occupied && (
           <text x={box.x + box.w / 2} y={labelY} textAnchor="middle" fontSize={box.w < 40 ? 8 : 9} fontWeight={800} fill="rgba(148,163,184,0.75)" style={{ pointerEvents: 'none' }}>

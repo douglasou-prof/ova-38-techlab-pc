@@ -66,6 +66,34 @@ describe('fluxo integrado da sessão', () => {
     expect(state().isRecord).toBe(true)
   })
 
+  it('cobra 20 pontos pela dica orientada e seleciona a ferramenta certa', () => {
+    state().startSession({ nome: 'Dora Alves', turma: '', mode: 'aluno' })
+    state().placePart('cpu-intel', 'cpu')
+    expect(state().score).toBe(60)
+    const help = state().requestAssemblyHelp('hint')
+    expect(help.ok).toBe(true)
+    expect(help.stepId).toBe('wrist')
+    expect(state().score).toBe(40)
+    expect(state().assemblyScore).toBe(40)
+    expect(state().selectedTool).toBe('wrist')
+    expect(state().assemblyHelp.hint).toBe(1)
+    expect(state().helpPenalty).toBe(20)
+  })
+
+  it('resolve a etapa por 50 pontos, sem render os pontos da etapa', () => {
+    state().startSession({ nome: 'Edu Costa', turma: '', mode: 'aluno' })
+    state().placePart('cpu-intel', 'cpu')
+    expect(state().score).toBe(60)
+    const help = state().requestAssemblyHelp('solve')
+    expect(help.ok).toBe(true)
+    expect(help.stepId).toBe('wrist')
+    expect(state().doneSteps).toContain('wrist')
+    expect(state().score).toBe(10)
+    expect(state().assemblyScore).toBe(10)
+    expect(state().assemblyHelp.solve).toBe(1)
+    expect(state().helpPenalty).toBe(50)
+  })
+
   it('recusa DDR5 e reduz o multiplicador', () => {
     state().startSession({ nome: 'Bruno Lima', turma: '', mode: 'aluno' })
     const result = state().placePart('ram-ddr5', 'ram1')

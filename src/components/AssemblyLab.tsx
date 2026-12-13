@@ -1,26 +1,28 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Box,
   CheckCircle2,
   Circle,
   Cpu,
   Gauge,
+  HelpCircle,
   Lightbulb,
   ListChecks,
   Play,
   Power,
   ScrollText,
   Sparkles,
+  Wand2,
   Wrench,
   X,
 } from 'lucide-react'
 import { ASSEMBLY_STEPS, STEP_BY_ID, type SlotId } from '../data/hardware'
 import { nextRecommendedStep, type PlacementResult } from '../lib/compatibility'
-import { useGameStore } from '../store/useGameStore'
+import { ASSEMBLY_HELP_COSTS, useGameStore, type AssemblyHelpKind } from '../store/useGameStore'
 import { BenchSvg } from './BenchSvg'
 import { Inventory } from './Inventory'
 import { PostScreen } from './PostScreen'
-import { ActionButton, Chip, Feedback, Panel, PrimaryButton, Progress, Stat } from './ui'
+import { ActionButton, Chip, Feedback, Modal, Panel, PrimaryButton, Progress, Stat } from './ui'
 
 const ThreeDPC = lazy(() => import('./ThreeDPC'))
 
@@ -44,6 +46,8 @@ export function AssemblyLab() {
   const placePart = useGameStore((state) => state.placePart)
   const removePart = useGameStore((state) => state.removePart)
   const useTool = useGameStore((state) => state.useTool)
+  const requestAssemblyHelp = useGameStore((state) => state.requestAssemblyHelp)
+  const assemblyHelp = useGameStore((state) => state.assemblyHelp)
   const powerOn = useGameStore((state) => state.powerOn)
   const goBios = useGameStore((state) => state.goBios)
 
@@ -51,6 +55,16 @@ export function AssemblyLab() {
   const [result, setResult] = useState<PlacementResult | null>(null)
   const [postOpen, setPostOpen] = useState(false)
   const [show3d, setShow3d] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpMessage, setHelpMessage] = useState<string | null>(null)
+  const [helpSlot, setHelpSlot] = useState<SlotId | null>(null)
+  const helpTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (helpTimer.current) window.clearTimeout(helpTimer.current)
+    }
+  }, [])
 
   const doneSet = useMemo(() => new Set(doneSteps), [doneSteps])
   const nextStep = nextRecommendedStep(doneSet)
@@ -80,6 +94,17 @@ export function AssemblyLab() {
     goBios()
   }
 
+  const handleHelp = (kind: AssemblyHelpKind) => {
+    const help = requestAssemblyHelp(kind)
+    setHelpMessage(help.message)
+    setHelpOpen(false)
+    if (help.ok && help.slot) {
+      setHelpSlot(help.slot)
+      if (helpTimer.current) window.clearTimeout(helpTimer.current)
+      helpTimer.current = window.setTimeout(() => setHelpSlot(null), 9000)
+    }
+  }
+
   const tabButton = (id: Tab, label: string, icon: typeof ListChecks) => {
     const Icon = icon
     return (
@@ -103,6 +128,9 @@ export function AssemblyLab() {
           <p className="text-xs text-slate-500">Monte na ordem lógica, valide a compatibilidade e ligue o PC para testar o POST.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ActionButton icon={HelpCircle} tone="violet" onClick={() => setHelpOpen(true)}>
+            Preciso de ajuda
+          </ActionButton>
           <ActionButton icon={show3d ? X : Box} tone="slate" onClick={() => setShow3d((value) => !value)}>
             {show3d ? 'Fechar vista 3D' : 'Vista 3D'}
           </ActionButton>
@@ -111,6 +139,12 @@ export function AssemblyLab() {
           </PrimaryButton>
         </div>
       </div>
+
+      {helpMessage && (
+        <Feedback kind="hint" title="Ajuda de montagem">
+          {helpMessage}
+        </Feedback>
+      )}
 
       {show3d && (
         <Panel title="Vista 3D do gabinete" subtitle="Arraste para girar, use a roda para aproximar. A cena é carregada sob demanda." icon={Box} actions={<button type="button" onClick={() => setShow3d(false)} className="rounded-lg border border-slate-700 p-1.5 text-slate-400 hover:text-white" aria-label="Fechar vista 3D"><X size={16} /></button>}>
@@ -146,6 +180,7 @@ export function AssemblyLab() {
                 onRemove={removePart}
                 powered={powered}
                 poweredGood={postState === 'ok'}
+                highlightSlot={helpSlot}
               />
             </div>
           </Panel>
@@ -268,6 +303,7 @@ export function AssemblyLab() {
                   <p>Cada encaixe correto soma os pontos da peça multiplicados pelo seu multiplicador atual.</p>
                   <p>Um encaixe incompatível ou uma etapa fora de ordem reduz o multiplicador em 0,1, até o mínimo de 0,5.</p>
                   <p>Usar a pulseira antiestática, a pasta térmica e a chave Phillips rende pontos de boas práticas.</p>
+                  <p>Se travar, o botão “Preciso de ajuda” oferece uma dica por 20 pontos ou a resolução assistida por 50 pontos; a etapa resolvida pelo sistema não rende os pontos dela.</p>
                   <p>O teste de bancada não dá pontos diretamente: ele libera o POST e a configuração da BIOS.</p>
                 </div>
               )}
@@ -275,6 +311,71 @@ export function AssemblyLab() {
           </Panel>
         </div>
       </div>
+
+      <Modal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Preciso de ajuda"
+        subtitle="Cada ajuda entra no registro e desconta pontos da montagem. Use quando estiver realmente travado."
+      >
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => handleHelp('hint')}
+            className="w-full rounded-2xl border border-neon-violet/40 bg-neon-violet/10 p-4 text-left transition hover:bg-neon-violet/15 active:scale-[0.99]"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-neon-violet/40 bg-neon-violet/10 text-neon-violet">
+                <Lightbulb size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-white">
+                  Dica orientada
+                  <span className="rounded-lg border border-neon-violet/40 bg-ink-950/40 px-2 py-1 font-mono text-xs text-neon-violet">
+                    −{ASSEMBLY_HELP_COSTS.hint} pts
+                  </span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  Mostra a peça certa e destaca o encaixe por alguns segundos. Você continua fazendo a montagem.
+                </p>
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {assemblyHelp.hint} dica(s) usada(s)
+                </p>
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleHelp('solve')}
+            className="w-full rounded-2xl border border-neon-amber/40 bg-neon-amber/10 p-4 text-left transition hover:bg-neon-amber/15 active:scale-[0.99]"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-neon-amber/40 bg-neon-amber/10 text-neon-amber">
+                <Wand2 size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-white">
+                  Resolver a etapa por mim
+                  <span className="rounded-lg border border-neon-amber/40 bg-ink-950/40 px-2 py-1 font-mono text-xs text-neon-amber">
+                    −{ASSEMBLY_HELP_COSTS.solve} pts
+                  </span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  O sistema encaixa a peça ou usa a ferramenta, mas a etapa não rende pontos. A ajuda também é descontada.
+                </p>
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {assemblyHelp.solve} resolução(ões) assistida(s)
+                </p>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-slate-800 bg-ink-950/50 p-3 text-xs leading-relaxed text-slate-400">
+          No módulo de diagnóstico, as três dicas escalonadas continuam disponíveis e custam 15, 25 e 35 pontos, nesta ordem.
+        </div>
+      </Modal>
 
       <PostScreen open={postOpen} onClose={() => setPostOpen(false)} onBios={handleBios} />
     </div>

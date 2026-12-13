@@ -1,4 +1,4 @@
-# Bancada TechLab — Monte, ligue e diagnostique o PC
+# IFPR HardLab — Monte, ligue e diagnostique o PC
 
 **OVA 38** · Objeto Virtual de Aprendizagem para os cursos de informática do IFPR — Campus Assis Chateaubriand.
 
@@ -9,7 +9,7 @@ Aplicação web gratuita e aberta em que o estudante monta um computador peça p
 - **Autor:** Douglas Barbosa Sousa — Docente EBTT, Instituto Federal do Paraná (IFPR), Campus Assis Chateaubriand
 - **Ano:** 2026 · **Dificuldade:** avançada · **Duração sugerida:** 30 a 45 minutos
 
-![Tela inicial da Bancada TechLab](capturas/01-home.png)
+![Tela inicial do IFPR HardLab](capturas/01-home.png)
 
 ## O que o estudante faz
 
@@ -40,6 +40,8 @@ O **modo professor** não grava ranking e serve para demonstrar o percurso no pr
 ## Pontuação e feedback
 
 A pontuação máxima é de **1.820 pontos**: 620 pontos pela montagem (todas as peças, incluindo os componentes opcionais, mais 70 pontos de boas práticas com pulseira, chave Phillips e pasta térmica), 200 pontos pela BIOS e 1.000 pontos pelos dez casos. Cada encaixe correto é multiplicado pelo multiplicador atual, que começa em 1,0 e cai 0,1 a cada erro, até o mínimo de 0,5. Na oficina, cada caso vale até 100 pontos; as dicas descontam 15, 25 e 35 pontos, cada erro desconta 30, cada melhora parcial desconta 10 e o tempo desconta até 20. Um caso resolvido nunca vale menos de 20 pontos.
+
+Na montagem, o botão **Preciso de ajuda** oferece duas saídas para quem travar. A **dica orientada** custa 20 pontos, mostra a peça certa, seleciona a ferramenta e destaca o encaixe por alguns segundos. A **resolução assistida** custa 50 pontos e executa a etapa pelo estudante, mas os pontos daquela etapa não são creditados. As duas aparecem no registro da bancada e no relatório final.
 
 As patentes são **Estagiário** (a partir de 0), **Técnico Júnior** (500), **Técnico Sênior** (1.100) e **Especialista** (1.500). O relatório final detalha a pontuação por módulo, o desempenho caso a caso, a patente alcançada, a posição no ranking e a distância até a próxima patente. O botão **Imprimir relatório** usa os estilos de impressão da aplicação.
 
@@ -91,7 +93,7 @@ Para executar os testes automatizados:
 npm test
 ```
 
-A suíte cobre compatibilidade de peças, avaliação da BIOS, pontuação, ranking e o fluxo integrado da sessão, da montagem ao relatório final.
+A suíte tem 44 testes e cobre compatibilidade de peças, avaliação da BIOS, pontuação, ranking, ajudas de montagem e o fluxo integrado da sessão, da montagem ao relatório final.
 
 ## Publicação
 
@@ -128,4 +130,4 @@ O conteúdo textual, os casos, as ilustrações e as animações foram produzido
 
 ## Citação sugerida
 
-SOUSA, Douglas Barbosa. **Bancada TechLab — Monte, ligue e diagnostique o PC**. OVA 38. Assis Chateaubriand: IFPR, 2026. Disponível em: https://ova-38-techlab-pc.vercel.app. Acesso em: [data].
+SOUSA, Douglas Barbosa. **IFPR HardLab — Monte, ligue e diagnostique o PC**. OVA 38. Assis Chateaubriand: IFPR, 2026. Disponível em: https://ova-38-techlab-pc.vercel.app. Acesso em: [data].

@@ -31,7 +31,7 @@ export function PostScreen({ open, onClose, onBios }: { open: boolean; onClose: 
   const gpu = installed.pcie ? PART_BY_ID[installed.pcie].nome : 'Não detectada'
 
   const lines = [
-    '[POST] Bancada TechLab — firmware de demonstração (AMI)',
+    '[POST] IFPR HardLab — firmware de demonstração (AMI)',
     `CPU ........ ${cpu}`,
     `Memória .... ${ram}`,
     `Vídeo ...... ${gpu}`,

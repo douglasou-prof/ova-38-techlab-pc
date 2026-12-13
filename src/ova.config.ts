@@ -28,8 +28,8 @@ export type OvaConfig = {
 export const ovaConfig: OvaConfig = {
   numero: 38,
   slug: 'ova-38-techlab-pc',
-  titulo: 'Bancada TechLab — Monte, ligue e diagnostique o PC',
-  tituloCurto: 'Bancada TechLab',
+  titulo: 'IFPR HardLab — Monte, ligue e diagnostique o PC',
+  tituloCurto: 'IFPR HardLab',
   subtitulo:
     'Monte o PC peça por peça, passe pelo POST e pela BIOS e resolva ordens de serviço de diagnóstico.',
   disciplina: 'Manutenção e Arquitetura de Computadores',

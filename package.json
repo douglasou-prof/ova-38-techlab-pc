@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Bancada TechLab — simulador integrador de montagem, POST/BIOS e diagnóstico de computadores (IFPR)",
+  "description": "IFPR HardLab — simulador integrador de montagem, POST/BIOS e diagnóstico de computadores (IFPR)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

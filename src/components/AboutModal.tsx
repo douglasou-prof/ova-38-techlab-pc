@@ -61,7 +61,8 @@ export function AboutModal({ open, onClose }: { open: boolean; onClose: () => vo
             </h3>
             <p className="mt-1.5 text-xs text-slate-400">
               Monte o PC, ligue e configure a BIOS. Depois atenda as dez ordens de serviço: inspecione, use as dicas com moderação e
-              escolha a ação corretiva. Cada caso explica o porquê do resultado.
+              escolha a ação corretiva. Se travar na montagem, use “Preciso de ajuda”: a dica custa 20 pontos e a resolução assistida
+              custa 50, sem render os pontos da etapa. Cada caso explica o porquê do resultado.
             </p>
           </div>
         </section>

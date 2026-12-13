@@ -25,7 +25,7 @@ import {
   type ToolId,
 } from '../data/hardware'
 import { audio } from '../lib/audio'
-import { checkPlacement, evaluateBuild, isOutOfOrder, type BuildIssue, type PlacementResult } from '../lib/compatibility'
+import { checkPlacement, evaluateBuild, isOutOfOrder, nextRecommendedStep, type BuildIssue, type PlacementResult } from '../lib/compatibility'
 import { bestOf, clearRanking as clearStoredRanking, importRanking as importStoredRanking, loadRanking, registerScore, type RankingEntry } from '../lib/ranking'
 import { caseScore, displayName } from '../lib/scoring'
 
@@ -33,6 +33,19 @@ export type Phase = 'home' | 'assembly' | 'post' | 'bios' | 'arena' | 'result'
 export type Mode = 'aluno' | 'professor'
 export type PostState = 'idle' | 'running' | 'ok' | 'failed'
 export type FeedbackKind = 'none' | 'success' | 'partial' | 'fail' | 'warning'
+export type AssemblyHelpKind = 'hint' | 'solve'
+
+export const ASSEMBLY_HELP_COSTS: Record<AssemblyHelpKind, number> = {
+  hint: 20,
+  solve: 50,
+}
+
+export type AssemblyHelpResult = {
+  ok: boolean
+  message: string
+  slot?: SlotId
+  stepId?: StepId
+}
 
 export type LogEntry = {
   id: string
@@ -73,6 +86,8 @@ export type GameState = {
   multiplier: number
   errors: number
   orderWarnings: number
+  assemblyHelp: Record<AssemblyHelpKind, number>
+  helpPenalty: number
   installed: Partial<Record<SlotId, PartId>>
   usedParts: Record<PartId, number>
   tools: ToolId[]
@@ -114,6 +129,7 @@ export type GameActions = {
   placePart: (partId: PartId, slotId: SlotId) => PlacementResult
   removePart: (slotId: SlotId) => void
   useTool: (toolId: ToolId) => void
+  requestAssemblyHelp: (kind: AssemblyHelpKind) => AssemblyHelpResult
   powerOn: () => void
   goBios: () => void
   goAssembly: () => void
@@ -175,6 +191,75 @@ const SLOT_TO_STEP: Record<SlotId, StepId> = {
   front: 'front',
 }
 
+const ASSEMBLY_SOLUTIONS: Record<
+  StepId,
+  { part?: PartId; slot?: SlotId; tool?: ToolId; hint: string }
+> = {
+  wrist: {
+    tool: 'wrist',
+    hint: 'Clique em Pulseira antiestática, na seção de ferramentas, antes de tocar nos componentes.',
+  },
+  cpu: {
+    part: 'cpu-intel',
+    slot: 'cpu',
+    hint: 'Selecione o Intel Core i5-13600K (LGA1700) e clique no quadrado CPU, no centro do anel do cooler.',
+  },
+  paste: {
+    tool: 'paste',
+    hint: 'Com a CPU instalada, clique em Pasta térmica para aplicar uma camada fina no centro do processador.',
+  },
+  cooler: {
+    part: 'cooler-air',
+    slot: 'cooler',
+    hint: 'Selecione o Cooler Air 155 mm e clique no anel externo ao redor da CPU.',
+  },
+  ram1: {
+    part: 'ram-ddr4',
+    slot: 'ram1',
+    hint: 'Selecione a Memória DDR4 8 GB e clique no slot A2, o segundo mais distante da CPU.',
+  },
+  ram2: {
+    part: 'ram-ddr4',
+    slot: 'ram2',
+    hint: 'Selecione outro pente DDR4 8 GB e clique no slot B2 para ativar o dual channel.',
+  },
+  m2: {
+    part: 'ssd-m2',
+    slot: 'm2',
+    hint: 'Selecione o SSD NVMe M.2 500 GB e clique no slot M.2.',
+  },
+  pcie: {
+    part: 'gpu-rtx',
+    slot: 'pcie',
+    hint: 'Selecione a GeForce RTX 3070 e clique no slot PCIe x16.',
+  },
+  psu: {
+    part: 'psu-650',
+    slot: 'psu',
+    hint: 'Selecione a Fonte 650 W 80 Plus Bronze e clique na baia da fonte.',
+  },
+  atx24: {
+    part: 'cable-atx',
+    slot: 'atx24',
+    hint: 'Selecione o Cabo ATX 24 pinos e clique no conector ATX da placa-mãe.',
+  },
+  eps8: {
+    part: 'cable-eps',
+    slot: 'eps8',
+    hint: 'Selecione o Cabo EPS 8 pinos e clique no conector EPS, acima da CPU.',
+  },
+  sata: {
+    part: 'ssd-sata',
+    slot: 'sata',
+    hint: 'Esta etapa é opcional. Se quiser cumpri-la, selecione o SSD SATA 480 GB e clique na baia SATA; depois conecte o cabo SATA.',
+  },
+  front: {
+    part: 'cable-front',
+    slot: 'front',
+    hint: 'Selecione o Cabo do painel frontal e clique no header POWER SW.',
+  },
+}
+
 let logSequence = 0
 
 function logEntry(
@@ -217,6 +302,8 @@ function initialState(): GameState {
     multiplier: 1,
     errors: 0,
     orderWarnings: 0,
+    assemblyHelp: { hint: 0, solve: 0 },
+    helpPenalty: 0,
     installed: {},
     usedParts: initialUsedParts(),
     tools: [],
@@ -474,6 +561,84 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
         ),
       })
       audio.click()
+    }
+  },
+
+  requestAssemblyHelp: (kind) => {
+    const state = get()
+    const stepId = nextRecommendedStep(new Set(state.doneSteps))
+    if (!stepId) {
+      return { ok: false, message: 'A montagem já está completa. Ligue o PC para testar o POST.' }
+    }
+    const solution = ASSEMBLY_SOLUTIONS[stepId]
+    const cost = ASSEMBLY_HELP_COSTS[kind]
+
+    if (kind === 'hint') {
+      const penalty = Math.min(cost, state.assemblyScore)
+      set({
+        assemblyScore: state.assemblyScore - penalty,
+        score: Math.max(0, state.score - penalty),
+        helpPenalty: state.helpPenalty + penalty,
+        assemblyHelp: { ...state.assemblyHelp, hint: state.assemblyHelp.hint + 1 },
+        selectedPart: solution.part ?? null,
+        selectedTool: solution.tool ?? null,
+        log: appendLog(
+          state.log,
+          logEntry('aviso', 'Dica de montagem usada', `${solution.hint} (−${penalty} pts)`, -penalty),
+        ),
+      })
+      audio.click()
+      return {
+        ok: true,
+        stepId,
+        slot: solution.slot,
+        message: `${solution.hint} A dica custou ${penalty} ponto(s).`,
+      }
+    }
+
+    const beforeScore = state.score
+    let actionOk = false
+    if (solution.tool) {
+      get().useTool(solution.tool)
+      actionOk = get().doneSteps.includes(stepId)
+    } else if (solution.part && solution.slot) {
+      actionOk = get().placePart(solution.part, solution.slot).ok
+    }
+
+    if (!actionOk) {
+      return {
+        ok: false,
+        message: 'Não foi possível resolver esta etapa automaticamente. Peça a dica e confira a peça e o encaixe.',
+      }
+    }
+
+    const after = get()
+    const awarded = Math.max(0, after.score - beforeScore)
+    const penalty = Math.min(cost, after.assemblyScore)
+    const totalLoss = awarded + penalty
+    set({
+      assemblyScore: Math.max(0, after.assemblyScore - totalLoss),
+      score: Math.max(0, after.score - totalLoss),
+      helpPenalty: state.helpPenalty + penalty,
+      assemblyHelp: { ...state.assemblyHelp, solve: state.assemblyHelp.solve + 1 },
+      selectedPart: null,
+      selectedTool: null,
+      log: appendLog(
+        after.log,
+        logEntry(
+          'aviso',
+          'Etapa resolvida com ajuda',
+          `A etapa ${stepId} foi feita pelo sistema: os ${awarded} pontos dela não contam e a ajuda custou mais ${penalty} pontos.`,
+          -totalLoss,
+        ),
+      ),
+    })
+    audio.click()
+    return {
+      ok: true,
+      stepId,
+      slot: solution.slot,
+      message: `Etapa resolvida pelo sistema. Você perdeu os ${awarded} pontos da etapa e mais ${penalty} pontos de ajuda.`,
     }
   },
 
