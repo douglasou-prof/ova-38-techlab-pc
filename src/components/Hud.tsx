@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Clock3, GraduationCap, Trophy, User, Volume2, VolumeX } from 'lucide-react'
+import { Clock3, GraduationCap, RotateCcw, Trophy, User, Volume2, VolumeX } from 'lucide-react'
 import { audio } from '../lib/audio'
 import { formatClock, rankFor } from '../lib/scoring'
 import { useGameStore } from '../store/useGameStore'
@@ -14,6 +14,7 @@ export function Hud() {
   const elapsed = useGameStore((state) => state.elapsed)
   const setShowRanking = useGameStore((state) => state.setShowRanking)
   const setShowTeacher = useGameStore((state) => state.setShowTeacher)
+  const reset = useGameStore((state) => state.reset)
   const [muted, setMuted] = useState(audio.isMuted)
 
   useEffect(() => {
@@ -76,6 +77,18 @@ export function Hud() {
         >
           <GraduationCap size={14} aria-hidden="true" />
           <span className="hidden md:inline">Professor</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm('Reiniciar o desafio? O progresso atual será perdido.')) reset()
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neon-rose/40 bg-neon-rose/10 px-2.5 py-1.5 text-xs font-bold text-neon-rose transition hover:bg-neon-rose/20"
+          aria-label="Reiniciar desafio"
+          title="Reiniciar desafio"
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+          <span className="hidden sm:inline">Reiniciar</span>
         </button>
       </div>
     </div>
